@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SG Physics Flashcards</title>
+<style>
+:root {
+  --accent: #4f8ef7;
+  --text: #1a1a2e;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+  --success: #10b981;
+  --danger: #ef4444;
+  --c1: #10b981; --c2: #3b82f6; --c3: #8b5cf6; --c4: #f59e0b;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f0f4f8;min-height:100vh;display:flex;justify-content:center}
+.app{width:100%;max-width:480px;min-height:100vh;display:flex;flex-direction:column;background:#f0f4f8}
+
+/* Header */
+.header{background:linear-gradient(135deg,#1a1a2e,#16213e);color:white;padding:16px 20px 12px;text-align:center}
+.header h1{font-size:1.2rem;font-weight:700}
+.header p{font-size:.7rem;opacity:.65;margin-top:2px}
+
+/* Level tabs */
+.level-tabs{background:#1a1a2e;padding:0 14px 14px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.level-tabs::-webkit-scrollbar{display:none}
+.level-tab{flex-shrink:0;padding:6px 15px;border-radius:20px;border:none;font-size:.8rem;font-weight:600;cursor:pointer;background:rgba(255,255,255,.12);color:rgba(255,255,255,.65);transition:all .2s}
+.level-tab.active{color:#fff}
+.level-tab[data-level="0"].active{background:#4f8ef7}
+.level-tab[data-level="1"].active{background:var(--c1)}
+.level-tab[data-level="2"].active{background:var(--c2)}
+.level-tab[data-level="3"].active{background:var(--c3)}
+.level-tab[data-level="4"].active{background:var(--c4)}
+
+/* Topic bar */
+.topic-bar{background:#fff;padding:10px 16px;border-bottom:1px solid var(--border)}
+.topic-select{width:100%;padding:8px 32px 8px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:.875rem;color:var(--text);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 10px center;appearance:none;cursor:pointer}
+
+/* Progress */
+.progress-section{background:#fff;padding:10px 16px;border-bottom:1px solid var(--border)}
+.progress-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px}
+.progress-count{font-size:.8rem;font-weight:600;color:var(--text)}
+.score-line{font-size:.72rem;color:var(--muted)}
+.score-know{color:var(--success);font-weight:700}
+.score-dontknow{color:var(--danger);font-weight:700}
+.bar-bg{height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px;background:var(--accent);transition:width .3s ease;width:0%}
+
+/* Card area */
+.card-area{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 18px;min-height:300px}
+.topic-badge{font-size:.65rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 10px;border-radius:12px;margin-bottom:12px;background:#e0e7ff;color:#4338ca}
+
+/* 3D flip */
+.card-scene{width:100%;height:230px;perspective:1000px;cursor:pointer;user-select:none}
+.card-inner{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.4,0,.2,1)}
+.card-inner.flipped{transform:rotateY(180deg)}
+.card-face{position:absolute;width:100%;height:100%;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:22px;box-shadow:0 4px 20px rgba(0,0,0,.1);text-align:center}
+.card-front{background:#fff}
+.card-back{background:linear-gradient(135deg,#1a1a2e,#16213e);color:#fff;transform:rotateY(180deg)}
+.card-label{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;opacity:.45;margin-bottom:10px}
+.card-q{font-size:1.05rem;font-weight:500;line-height:1.55;color:var(--text)}
+.card-a{font-size:.95rem;font-weight:400;line-height:1.6;color:#fff}
+.card-hint{position:absolute;bottom:13px;font-size:.65rem;opacity:.38}
+.status-badge{position:absolute;top:12px;right:12px;font-size:.7rem;padding:2px 8px;border-radius:10px;display:none}
+.s-know{background:#d1fae5;color:#065f46;display:block}
+.s-dk{background:#fee2e2;color:#991b1b;display:block}
+
+/* Nav */
+.nav-bar{display:flex;justify-content:space-between;align-items:center;padding:0 18px 14px;gap:10px}
+.nav-btn{display:flex;align-items:center;gap:5px;padding:10px 18px;border-radius:10px;border:1.5px solid var(--border);background:#fff;font-size:.875rem;font-weight:600;color:var(--text);cursor:pointer;transition:all .15s}
+.nav-btn:disabled{opacity:.3;cursor:not-allowed}
+.nav-btn:not(:disabled):active{transform:scale(.95)}
+.card-ctr{font-size:.875rem;font-weight:700;color:var(--muted);white-space:nowrap}
+
+/* Action buttons */
+.action-bar{display:flex;gap:8px;padding:0 14px 28px}
+.action-btn{flex:1;padding:13px 8px;border-radius:12px;border:none;font-size:.8rem;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;transition:all .15s}
+.action-btn:active{transform:scale(.95)}
+.btn-know{background:#d1fae5;color:#065f46}
+.btn-know.marked{background:var(--success);color:#fff}
+.btn-shuffle{background:#ede9fe;color:#4c1d95;flex:.75}
+.btn-dk{background:#fee2e2;color:#991b1b}
+.btn-dk.marked{background:var(--danger);color:#fff}
+.ai{font-size:1.2rem}
+.al{font-size:.65rem}
+
+/* Overlay */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;align-items:center;justify-content:center}
+.overlay.show{display:flex}
+.ov-card{background:#fff;border-radius:20px;padding:30px 24px;text-align:center;margin:20px;max-width:340px;width:100%}
+.ov-emoji{font-size:3rem;margin-bottom:10px}
+.ov-title{font-size:1.4rem;font-weight:800;margin-bottom:8px}
+.ov-stats{font-size:.9rem;color:var(--muted);margin-bottom:22px;line-height:1.8}
+.ov-actions{display:flex;flex-direction:column;gap:10px}
+.btn-restart{padding:13px;border-radius:10px;border:none;background:var(--accent);color:#fff;font-size:.9rem;font-weight:600;cursor:pointer}
+.btn-review{padding:13px;border-radius:10px;border:1.5px solid var(--border);background:#fff;font-size:.9rem;font-weight:600;cursor:pointer}
+.btn-review:disabled{opacity:.35;cursor:not-allowed}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>⚡ Physics Flashcards</h1>
+    <p>Singapore Secondary School · MOE Syllabus</p>
+  </div>
+
+  <div class="level-tabs">
+    <button class="level-tab active" data-level="0">All</button>
+    <button class="level-tab" data-level="1">Sec 1</button>
+    <button class="level-tab" data-level="2">Sec 2</button>
+    <button class="level-tab" data-level="3">Sec 3</button>
+    <button class="level-tab" data-level="4">Sec 4</button>
+  </div>
+
+  <div class="topic-bar">
+    <select class="topic-select" id="topicSelect"><option value="">All Topics</option></select>
+  </div>
+
+  <div class="progress-section">
+    <div class="progress-header">
+      <span class="progress-count" id="progCount">Card 1 of —</span>
+      <span class="score-line"><span class="score-know" id="sKnow">0</span> know · <span class="score-dontknow" id="sDK">0</span> review</span>
+    </div>
+    <div class="bar-bg"><div class="bar-fill" id="barFill"></div></div>
+  </div>
+
+  <div class="card-area">
+    <div class="topic-badge" id="topicBadge">—</div>
+    <div class="card-scene" id="cardScene" onclick="flipCard()">
+      <div class="card-inner" id="cardInner">
+        <div class="card-face card-front">
+          <div class="card-label">Question</div>
+          <div class="card-q" id="cardQ"></div>
+          <div class="card-hint">Tap to reveal answer</div>
+          <div class="status-badge" id="statusBadge"></div>
+        </div>
+        <div class="card-face card-back">
+          <div class="card-label">Answer</div>
+          <div class="card-a" id="cardA"></div>
+          <div class="card-hint">Tap to see question</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav-bar">
+    <button class="nav-btn" id="prevBtn" onclick="nav(-1)">← Prev</button>
+    <span class="card-ctr" id="cardCtr">— / —</span>
+    <button class="nav-btn" id="nextBtn" onclick="nav(1)">Next →</button>
+  </div>
+
+  <div class="action-bar">
+    <button class="action-btn btn-know" id="btnKnow" onclick="mark('know')">
+      <span class="ai">✓</span><span class="al">Know it</span>
+    </button>
+    <button class="action-btn btn-shuffle" onclick="shuffle()">
+      <span class="ai">⇌</span><span class="al">Shuffle</span>
+    </button>
+    <button class="action-btn btn-dk" id="btnDK" onclick="mark('dk')">
+      <span class="ai">✗</span><span class="al">Review</span>
+    </button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="ov-card">
+    <div class="ov-emoji">🎉</div>
+    <div class="ov-title">Deck Complete!</div>
+    <div class="ov-stats" id="ovStats"></div>
+    <div class="ov-actions">
+      <button class="btn-restart" onclick="restart()">Start Over</button>
+      <button class="btn-review" id="btnReview" onclick="reviewWrong()">Review Marked Cards</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CARDS = [
+// ── SEC 1 · Measurement ──────────────────────────────────────────────────
+{id:1,level:1,topic:"Measurement",q:"What is the SI unit of length?",a:"Metre (m)"},
+{id:2,level:1,topic:"Measurement",q:"What does 'SI' stand for?",a:"Système International d'Unités (International System of Units)"},
+{id:3,level:1,topic:"Measurement",q:"What is the accuracy of a vernier caliper?",a:"0.1 mm (or 0.01 cm)"},
+{id:4,level:1,topic:"Measurement",q:"What is the accuracy of a micrometer screw gauge?",a:"0.01 mm"},
+{id:5,level:1,topic:"Measurement",q:"What is the SI unit of mass?",a:"Kilogram (kg)"},
+{id:6,level:1,topic:"Measurement",q:"What is the SI unit of time?",a:"Second (s)"},
+{id:7,level:1,topic:"Measurement",q:"How do you reduce parallax error when reading a ruler?",a:"Place the eye directly above the mark being read, with the scale as close to the object as possible"},
+{id:8,level:1,topic:"Measurement",q:"What is the difference between precision and accuracy?",a:"Accuracy is how close a measurement is to the true value. Precision is how consistent repeated measurements are with each other."},
+{id:9,level:1,topic:"Measurement",q:"Express 0.00345 m in standard form.",a:"3.45 × 10⁻³ m"},
+{id:10,level:1,topic:"Measurement",q:"How is the volume of an irregular solid measured in the lab?",a:"By displacement of water — submerge the object in a measuring cylinder and measure the rise in water level"},
+
+// ── SEC 1 · Physical Quantities & Units ─────────────────────────────────
+{id:11,level:1,topic:"Physical Quantities & Units",q:"What is a scalar quantity?",a:"A quantity with magnitude only (no direction), e.g. speed, mass, temperature"},
+{id:12,level:1,topic:"Physical Quantities & Units",q:"What is a vector quantity?",a:"A quantity with both magnitude and direction, e.g. velocity, force, displacement"},
+{id:13,level:1,topic:"Physical Quantities & Units",q:"What is the difference between distance and displacement?",a:"Distance is the total path length (scalar); displacement is the straight-line distance from start to end point with direction (vector)"},
+{id:14,level:1,topic:"Physical Quantities & Units",q:"State the 7 SI base quantities.",a:"Length (m), Mass (kg), Time (s), Electric current (A), Temperature (K), Amount of substance (mol), Luminous intensity (cd)"},
+{id:15,level:1,topic:"Physical Quantities & Units",q:"Convert 5 km to metres.",a:"5000 m"},
+{id:16,level:1,topic:"Physical Quantities & Units",q:"What prefix does 'kilo-' represent?",a:"10³ (×1000)"},
+{id:17,level:1,topic:"Physical Quantities & Units",q:"What prefix does 'milli-' represent?",a:"10⁻³ (÷1000)"},
+{id:18,level:1,topic:"Physical Quantities & Units",q:"What prefix does 'centi-' represent?",a:"10⁻² (÷100)"},
+
+// ── SEC 1 · Motion (Basic) ───────────────────────────────────────────────
+{id:19,level:1,topic:"Motion (Basic)",q:"What is the formula for average speed?",a:"Average speed = total distance ÷ total time"},
+{id:20,level:1,topic:"Motion (Basic)",q:"What does the gradient (slope) of a distance-time graph represent?",a:"Speed"},
+{id:21,level:1,topic:"Motion (Basic)",q:"What does a horizontal line on a distance-time graph mean?",a:"The object is stationary (at rest)"},
+{id:22,level:1,topic:"Motion (Basic)",q:"What does the unit m/s stand for?",a:"Metres per second — the SI unit of speed"},
+{id:23,level:1,topic:"Motion (Basic)",q:"A car travels 120 km in 2 hours. What is its average speed?",a:"60 km/h"},
+{id:24,level:1,topic:"Motion (Basic)",q:"What is uniform motion?",a:"Motion at a constant speed in a straight line (no change in velocity)"},
+{id:25,level:1,topic:"Motion (Basic)",q:"What does a steeper slope on a distance-time graph indicate?",a:"Greater speed"},
+
+// ── SEC 1 · Forces ───────────────────────────────────────────────────────
+{id:26,level:1,topic:"Forces",q:"What are the effects of a force?",a:"A force can change the shape of an object, change its speed, or change its direction of motion"},
+{id:27,level:1,topic:"Forces",q:"What is a contact force? Give an example.",a:"A force that acts only when objects are in direct contact, e.g. friction, normal force, tension"},
+{id:28,level:1,topic:"Forces",q:"What is a non-contact force? Give an example.",a:"A force that acts at a distance without touching, e.g. gravity, magnetic force, electrostatic force"},
+{id:29,level:1,topic:"Forces",q:"What is the SI unit of force?",a:"Newton (N)"},
+{id:30,level:1,topic:"Forces",q:"What is friction? When is it useful and when is it a nuisance?",a:"Friction is a force opposing relative motion between surfaces. Useful: brakes, walking. Nuisance: engine wear, slows moving parts"},
+{id:31,level:1,topic:"Forces",q:"What is the resultant force?",a:"The single force that has the same effect as all the individual forces acting on an object combined"},
+{id:32,level:1,topic:"Forces",q:"State Newton's First Law of Motion.",a:"An object remains at rest or in uniform motion in a straight line unless acted upon by a resultant external force"},
+{id:33,level:1,topic:"Forces",q:"What is weight? How does it differ from mass?",a:"Weight is the gravitational force on an object (N); mass is the amount of matter (kg). Weight = mg and varies with gravity; mass is constant everywhere"},
+
+// ── SEC 1 · Mass, Weight & Density ──────────────────────────────────────
+{id:34,level:1,topic:"Mass, Weight & Density",q:"State the formula for weight.",a:"W = mg, where m = mass (kg) and g = gravitational field strength (N/kg)"},
+{id:35,level:1,topic:"Mass, Weight & Density",q:"What is Earth's gravitational field strength?",a:"g = 10 N/kg"},
+{id:36,level:1,topic:"Mass, Weight & Density",q:"State the formula for density.",a:"ρ = m/V (density = mass ÷ volume)"},
+{id:37,level:1,topic:"Mass, Weight & Density",q:"What is the SI unit of density?",a:"kg/m³"},
+{id:38,level:1,topic:"Mass, Weight & Density",q:"What is the density of water?",a:"1000 kg/m³ (or 1 g/cm³)"},
+{id:39,level:1,topic:"Mass, Weight & Density",q:"Will an object float or sink if its density is less than water?",a:"It will float"},
+{id:40,level:1,topic:"Mass, Weight & Density",q:"A block has mass 500 g and volume 200 cm³. What is its density?",a:"ρ = 500 g ÷ 200 cm³ = 2.5 g/cm³"},
+{id:41,level:1,topic:"Mass, Weight & Density",q:"Why does mass remain constant but weight changes on the Moon?",a:"Mass is the amount of matter (unchanged). Weight depends on gravitational field strength, which is weaker on the Moon (g ≈ 1.6 N/kg)"},
+
+// ── SEC 1 · Pressure ─────────────────────────────────────────────────────
+{id:42,level:1,topic:"Pressure",q:"State the formula for pressure.",a:"Pressure = Force ÷ Area  (P = F/A)"},
+{id:43,level:1,topic:"Pressure",q:"What is the SI unit of pressure?",a:"Pascal (Pa), where 1 Pa = 1 N/m²"},
+{id:44,level:1,topic:"Pressure",q:"Why do snow shoes have large flat surfaces?",a:"Larger area → smaller pressure, preventing the wearer from sinking into snow"},
+{id:45,level:1,topic:"Pressure",q:"State the formula for pressure in a liquid.",a:"P = ρgh (density × gravitational field strength × depth)"},
+{id:46,level:1,topic:"Pressure",q:"How does pressure in a liquid change with depth?",a:"Pressure increases with depth"},
+{id:47,level:1,topic:"Pressure",q:"What is atmospheric pressure at sea level (approximately)?",a:"~101 000 Pa (approximately 101 kPa)"},
+{id:48,level:1,topic:"Pressure",q:"Explain why liquid pressure acts in all directions.",a:"Liquid particles move randomly and exert force on any surface they collide with, in all directions"},
+
+// ── SEC 2 · Energy, Work & Power ────────────────────────────────────────
+{id:49,level:2,topic:"Energy, Work & Power",q:"State the formula for work done.",a:"W = Fd (force × distance moved in the direction of force), unit: joule (J)"},
+{id:50,level:2,topic:"Energy, Work & Power",q:"State the formula for power.",a:"P = W/t (work done ÷ time), unit: watt (W)"},
+{id:51,level:2,topic:"Energy, Work & Power",q:"State the formula for gravitational potential energy.",a:"GPE = mgh (mass × g × height)"},
+{id:52,level:2,topic:"Energy, Work & Power",q:"State the formula for kinetic energy.",a:"KE = ½mv²"},
+{id:53,level:2,topic:"Energy, Work & Power",q:"State the Principle of Conservation of Energy.",a:"Energy cannot be created or destroyed; it can only be converted from one form to another. Total energy remains constant."},
+{id:54,level:2,topic:"Energy, Work & Power",q:"What is the formula for efficiency?",a:"Efficiency = (useful energy output ÷ total energy input) × 100%"},
+{id:55,level:2,topic:"Energy, Work & Power",q:"Name three renewable energy sources.",a:"Solar, wind, hydroelectric (also: tidal, geothermal, biomass)"},
+{id:56,level:2,topic:"Energy, Work & Power",q:"A 50 N force moves an object 4 m. How much work is done?",a:"W = 50 × 4 = 200 J"},
+{id:57,level:2,topic:"Energy, Work & Power",q:"What is the unit of energy?",a:"Joule (J)"},
+
+// ── SEC 2 · Thermal Energy & Transfer ───────────────────────────────────
+{id:58,level:2,topic:"Thermal Energy & Transfer",q:"Name the three methods of heat transfer.",a:"Conduction, Convection, Radiation"},
+{id:59,level:2,topic:"Thermal Energy & Transfer",q:"How does conduction transfer heat?",a:"By particle-to-particle vibration; fast particles transfer energy to neighbouring slower particles. Occurs mainly in solids."},
+{id:60,level:2,topic:"Thermal Energy & Transfer",q:"Why are metals good conductors of heat?",a:"Metals have free electrons that move quickly and transfer thermal energy efficiently throughout the material"},
+{id:61,level:2,topic:"Thermal Energy & Transfer",q:"How does convection work?",a:"Heated fluid expands, becomes less dense and rises; cooler denser fluid sinks to replace it, forming convection currents"},
+{id:62,level:2,topic:"Thermal Energy & Transfer",q:"Can radiation transfer heat through a vacuum?",a:"Yes — radiation (infrared waves) does not need a medium"},
+{id:63,level:2,topic:"Thermal Energy & Transfer",q:"Which surface emits and absorbs radiation best?",a:"Dull, dark (black) surfaces are the best emitters and absorbers"},
+{id:64,level:2,topic:"Thermal Energy & Transfer",q:"How does a vacuum flask minimise heat transfer?",a:"Double-walled vacuum prevents conduction and convection; silvered surfaces reduce radiation"},
+{id:65,level:2,topic:"Thermal Energy & Transfer",q:"Why is the inside of a thermos flask silvered?",a:"Shiny surfaces are poor emitters and absorbers of radiation, reducing heat loss/gain by radiation"},
+{id:66,level:2,topic:"Thermal Energy & Transfer",q:"Give one application of convection in everyday life.",a:"Sea breeze / land breeze, hot water systems, air conditioning, cooking in a pot"},
+
+// ── SEC 2 · Light ────────────────────────────────────────────────────────
+{id:67,level:2,topic:"Light",q:"State the Law of Reflection.",a:"The angle of incidence equals the angle of reflection (both measured from the normal)"},
+{id:68,level:2,topic:"Light",q:"What is refraction?",a:"The bending of light as it passes from one medium to another due to a change in speed"},
+{id:69,level:2,topic:"Light",q:"When does total internal reflection occur?",a:"When light travels from a denser to a less dense medium and the angle of incidence exceeds the critical angle"},
+{id:70,level:2,topic:"Light",q:"Give two uses of total internal reflection.",a:"Optical fibres (internet/medicine), periscopes, binoculars (prisms)"},
+{id:71,level:2,topic:"Light",q:"What type of image does a plane mirror produce?",a:"Virtual, upright, laterally inverted, same size as object, as far behind the mirror as the object is in front"},
+{id:72,level:2,topic:"Light",q:"What is the difference between a real image and a virtual image?",a:"A real image is formed where light rays actually meet (can be projected on screen); a virtual image is where rays appear to diverge from (cannot be projected)"},
+{id:73,level:2,topic:"Light",q:"Which lens is a converging lens — convex or concave?",a:"Convex (converging) lens causes parallel rays to meet at a focal point"},
+
+// ── SEC 2 · Waves & Sound ────────────────────────────────────────────────
+{id:74,level:2,topic:"Waves & Sound",q:"What is the difference between transverse and longitudinal waves?",a:"Transverse: oscillation perpendicular to wave direction (e.g. light). Longitudinal: oscillation parallel to wave direction (e.g. sound)"},
+{id:75,level:2,topic:"Waves & Sound",q:"State the wave equation.",a:"v = fλ (wave speed = frequency × wavelength)"},
+{id:76,level:2,topic:"Waves & Sound",q:"What is the frequency of a wave?",a:"The number of complete waves (oscillations) per second; unit: hertz (Hz)"},
+{id:77,level:2,topic:"Waves & Sound",q:"What is amplitude?",a:"The maximum displacement of a particle from its rest (equilibrium) position"},
+{id:78,level:2,topic:"Waves & Sound",q:"Does sound require a medium to travel?",a:"Yes — sound is a mechanical wave and cannot travel through a vacuum"},
+{id:79,level:2,topic:"Waves & Sound",q:"What is the approximate speed of sound in air?",a:"~340 m/s"},
+{id:80,level:2,topic:"Waves & Sound",q:"What determines the pitch of a sound?",a:"Frequency — higher frequency = higher pitch"},
+{id:81,level:2,topic:"Waves & Sound",q:"What determines the loudness of a sound?",a:"Amplitude — larger amplitude = louder sound"},
+{id:82,level:2,topic:"Waves & Sound",q:"What is an echo?",a:"A reflection of sound that reaches the listener distinctly after the original sound"},
+{id:83,level:2,topic:"Waves & Sound",q:"What is the period of a wave?",a:"The time taken for one complete oscillation; T = 1/f"},
+
+// ── SEC 2 · Basic Electricity ────────────────────────────────────────────
+{id:84,level:2,topic:"Basic Electricity",q:"State Ohm's Law.",a:"The current through a conductor is directly proportional to the potential difference across it, provided temperature is constant: V = IR"},
+{id:85,level:2,topic:"Basic Electricity",q:"What is electric current? What is its unit?",a:"The rate of flow of charge; unit: ampere (A). I = Q/t"},
+{id:86,level:2,topic:"Basic Electricity",q:"What is potential difference (voltage)? What is its unit?",a:"The work done per unit charge moved between two points; unit: volt (V)"},
+{id:87,level:2,topic:"Basic Electricity",q:"What is resistance? What is its unit?",a:"The opposition to the flow of current; unit: ohm (Ω)"},
+{id:88,level:2,topic:"Basic Electricity",q:"How is an ammeter connected in a circuit?",a:"In series with the component being measured"},
+{id:89,level:2,topic:"Basic Electricity",q:"How is a voltmeter connected in a circuit?",a:"In parallel across the component being measured"},
+{id:90,level:2,topic:"Basic Electricity",q:"In a series circuit, if one bulb goes out, what happens to the others?",a:"They all go out — the circuit is broken"},
+{id:91,level:2,topic:"Basic Electricity",q:"In a parallel circuit, if one branch breaks, what happens to other branches?",a:"They continue to work — each branch has its own independent path"},
+
+// ── SEC 3 · Kinematics ───────────────────────────────────────────────────
+{id:92,level:3,topic:"Kinematics",q:"Define acceleration.",a:"The rate of change of velocity; a = Δv/Δt; unit: m/s²"},
+{id:93,level:3,topic:"Kinematics",q:"What does the gradient of a velocity-time graph represent?",a:"Acceleration (positive gradient = acceleration, negative gradient = deceleration)"},
+{id:94,level:3,topic:"Kinematics",q:"What does the area under a velocity-time graph represent?",a:"Displacement"},
+{id:95,level:3,topic:"Kinematics",q:"State the equation of motion: v in terms of u, a and t.",a:"v = u + at"},
+{id:96,level:3,topic:"Kinematics",q:"State the equation of motion: s in terms of u, a and t.",a:"s = ut + ½at²"},
+{id:97,level:3,topic:"Kinematics",q:"State the equation of motion: v² in terms of u, a and s.",a:"v² = u² + 2as"},
+{id:98,level:3,topic:"Kinematics",q:"What is the acceleration due to gravity on Earth?",a:"g = 10 m/s² (directed downward)"},
+{id:99,level:3,topic:"Kinematics",q:"A car accelerates from 0 to 20 m/s in 5 s. What is its acceleration?",a:"a = (20−0)/5 = 4 m/s²"},
+{id:100,level:3,topic:"Kinematics",q:"On a distance-time graph, what does a curved line indicate?",a:"Non-uniform speed (the object is accelerating or decelerating)"},
+{id:101,level:3,topic:"Kinematics",q:"What is free fall?",a:"Motion under gravity alone with no air resistance; acceleration = g = 10 m/s² downward"},
+{id:102,level:3,topic:"Kinematics",q:"What is the difference between speed and velocity?",a:"Speed is scalar (magnitude only); velocity is vector (magnitude + direction)"},
+
+// ── SEC 3 · Dynamics ─────────────────────────────────────────────────────
+{id:103,level:3,topic:"Dynamics",q:"State Newton's Second Law of Motion.",a:"The resultant force on an object equals the product of its mass and acceleration: F = ma"},
+{id:104,level:3,topic:"Dynamics",q:"State Newton's Third Law of Motion.",a:"For every action there is an equal and opposite reaction (forces act on different objects)"},
+{id:105,level:3,topic:"Dynamics",q:"What is inertia?",a:"The tendency of an object to resist changes in its state of rest or uniform motion; greater mass = greater inertia"},
+{id:106,level:3,topic:"Dynamics",q:"Define momentum.",a:"Momentum p = mv (mass × velocity); unit: kg·m/s; it is a vector quantity"},
+{id:107,level:3,topic:"Dynamics",q:"State the Principle of Conservation of Momentum.",a:"In the absence of external forces, the total momentum of a system before a collision equals the total momentum after"},
+{id:108,level:3,topic:"Dynamics",q:"What is impulse?",a:"Impulse = Force × time = change in momentum (Ft = Δmv); unit: N·s"},
+{id:109,level:3,topic:"Dynamics",q:"A 2 kg object accelerates at 3 m/s². What force acts on it?",a:"F = ma = 2 × 3 = 6 N"},
+{id:110,level:3,topic:"Dynamics",q:"Why does a car crumple zone reduce injury in a crash?",a:"It increases the time of impact, reducing the rate of change of momentum (force = Δp/Δt), lowering the force on occupants"},
+{id:111,level:3,topic:"Dynamics",q:"Give an example of Newton's Third Law in real life.",a:"A rocket expels gas backward (action); the gas pushes the rocket forward (reaction)"},
+{id:112,level:3,topic:"Dynamics",q:"What happens to the acceleration if the resultant force doubles but mass stays the same?",a:"Acceleration doubles (F = ma, so a ∝ F)"},
+
+// ── SEC 3 · Turning Effect of Forces ────────────────────────────────────
+{id:113,level:3,topic:"Turning Effect of Forces",q:"Define the moment of a force.",a:"Moment = Force × perpendicular distance from pivot; unit: N·m"},
+{id:114,level:3,topic:"Turning Effect of Forces",q:"State the Principle of Moments.",a:"When a body is in equilibrium, the sum of clockwise moments about any point equals the sum of anticlockwise moments about the same point"},
+{id:115,level:3,topic:"Turning Effect of Forces",q:"What is the centre of gravity (centre of mass)?",a:"The point through which the entire weight of an object appears to act"},
+{id:116,level:3,topic:"Turning Effect of Forces",q:"State the two conditions for an object to be in equilibrium.",a:"1. Resultant force = 0 (no net force in any direction)\n2. Resultant moment about any point = 0"},
+{id:117,level:3,topic:"Turning Effect of Forces",q:"What makes an object more stable?",a:"Lower centre of gravity and wider base area"},
+{id:118,level:3,topic:"Turning Effect of Forces",q:"A 10 N force is applied 0.5 m from a pivot. What is the moment?",a:"Moment = 10 × 0.5 = 5 N·m"},
+{id:119,level:3,topic:"Turning Effect of Forces",q:"What is the difference between stable, unstable and neutral equilibrium?",a:"Stable: returns to original position when displaced. Unstable: topples further when displaced. Neutral: remains in new position."},
+
+// ── SEC 3 · Energy, Work & Power ────────────────────────────────────────
+{id:120,level:3,topic:"Energy, Work & Power",q:"When is no work done on an object despite a force being applied?",a:"When the force is perpendicular to the direction of motion (e.g. centripetal force, carrying a bag horizontally)"},
+{id:121,level:3,topic:"Energy, Work & Power",q:"State the formula for power in terms of force and velocity.",a:"P = Fv (power = force × velocity)"},
+{id:122,level:3,topic:"Energy, Work & Power",q:"A machine does 600 J of work in 30 s. What is its power output?",a:"P = 600/30 = 20 W"},
+{id:123,level:3,topic:"Energy, Work & Power",q:"What is the useful energy output of a lamp that is 20% efficient and uses 100 J?",a:"Useful output = 20% × 100 = 20 J"},
+{id:124,level:3,topic:"Energy, Work & Power",q:"Give two examples of non-renewable energy sources.",a:"Coal, oil, natural gas, nuclear fuel (any two)"},
+
+// ── SEC 3 · Kinetic Model of Matter ─────────────────────────────────────
+{id:125,level:3,topic:"Kinetic Model of Matter",q:"What is the kinetic model of matter?",a:"All matter is made up of tiny particles (atoms/molecules) that are in constant random motion"},
+{id:126,level:3,topic:"Kinetic Model of Matter",q:"How are particles arranged in a solid?",a:"Closely packed in a regular arrangement, vibrating in fixed positions with strong forces between them"},
+{id:127,level:3,topic:"Kinetic Model of Matter",q:"How are particles arranged in a liquid?",a:"Close together but in random arrangement; particles can move past each other; moderate intermolecular forces"},
+{id:128,level:3,topic:"Kinetic Model of Matter",q:"How are particles in a gas different from solids and liquids?",a:"Very far apart, moving rapidly in all directions with negligible intermolecular forces; fill the container"},
+{id:129,level:3,topic:"Kinetic Model of Matter",q:"What does temperature measure in terms of particle motion?",a:"The average kinetic energy of the particles"},
+{id:130,level:3,topic:"Kinetic Model of Matter",q:"What is Brownian motion and what does it demonstrate?",a:"The random, zigzag movement of particles (e.g. smoke in air) caused by collisions with invisible, fast-moving air molecules — evidence that molecules exist and move"},
+{id:131,level:3,topic:"Kinetic Model of Matter",q:"Why does a gas exert pressure on its container walls?",a:"Gas particles collide with the walls of the container and exert force; the force per unit area is the gas pressure"},
+{id:132,level:3,topic:"Kinetic Model of Matter",q:"What happens to gas pressure when temperature increases (at constant volume)?",a:"Pressure increases — particles move faster and collide more frequently and forcefully with the walls"},
+
+// ── SEC 3 · Thermal Properties ───────────────────────────────────────────
+{id:133,level:3,topic:"Thermal Properties",q:"Define specific heat capacity.",a:"The amount of heat energy needed to raise the temperature of 1 kg of a substance by 1°C (or 1 K); unit: J/(kg·°C)"},
+{id:134,level:3,topic:"Thermal Properties",q:"State the formula linking heat, mass, specific heat capacity and temperature change.",a:"Q = mcΔT"},
+{id:135,level:3,topic:"Thermal Properties",q:"What is latent heat?",a:"The heat energy absorbed or released during a change of state at constant temperature"},
+{id:136,level:3,topic:"Thermal Properties",q:"Define specific latent heat.",a:"The heat energy required to change the state of 1 kg of a substance without a change in temperature; unit: J/kg"},
+{id:137,level:3,topic:"Thermal Properties",q:"State the specific latent heat of fusion of ice.",a:"~336 000 J/kg (336 kJ/kg)"},
+{id:138,level:3,topic:"Thermal Properties",q:"State the specific latent heat of vaporisation of water.",a:"~2 260 000 J/kg (2260 kJ/kg)"},
+{id:139,level:3,topic:"Thermal Properties",q:"Why does evaporation cause cooling?",a:"Faster (higher energy) molecules escape the liquid surface, reducing the average kinetic energy (temperature) of the remaining liquid"},
+{id:140,level:3,topic:"Thermal Properties",q:"What is the difference between evaporation and boiling?",a:"Evaporation occurs at the surface at any temperature; boiling occurs throughout the liquid at the boiling point"},
+{id:141,level:3,topic:"Thermal Properties",q:"How to increase the rate of evaporation?",a:"Increase temperature, increase surface area, increase air flow (wind), lower humidity"},
+{id:142,level:3,topic:"Thermal Properties",q:"How much heat is needed to warm 2 kg of water from 20°C to 70°C? (c = 4200 J/kg°C)",a:"Q = mcΔT = 2 × 4200 × 50 = 420 000 J"},
+
+// ── SEC 4 · General Wave Properties ─────────────────────────────────────
+{id:143,level:4,topic:"General Wave Properties",q:"What is a wavefront?",a:"A line joining all points on a wave that are at the same stage of oscillation (same phase)"},
+{id:144,level:4,topic:"General Wave Properties",q:"What is the relationship between period and frequency?",a:"T = 1/f (period is the reciprocal of frequency)"},
+{id:145,level:4,topic:"General Wave Properties",q:"What is diffraction?",a:"The spreading of waves around the edges of an obstacle or through a gap"},
+{id:146,level:4,topic:"General Wave Properties",q:"When is diffraction most significant?",a:"When the wavelength is similar in size to the gap or obstacle"},
+{id:147,level:4,topic:"General Wave Properties",q:"What is interference of waves?",a:"The superposition (combination) of two or more waves; they can interfere constructively or destructively"},
+{id:148,level:4,topic:"General Wave Properties",q:"What is constructive interference?",a:"When two waves meet in phase (crests align), the resultant amplitude is the sum of both amplitudes"},
+{id:149,level:4,topic:"General Wave Properties",q:"What is destructive interference?",a:"When two waves meet out of phase by half a wavelength (crest meets trough), amplitudes cancel"},
+{id:150,level:4,topic:"General Wave Properties",q:"A wave has frequency 500 Hz and wavelength 0.68 m. What is its speed?",a:"v = fλ = 500 × 0.68 = 340 m/s"},
+{id:151,level:4,topic:"General Wave Properties",q:"What does the principle of superposition state?",a:"When two waves meet, the resultant displacement at any point is the algebraic sum of the individual displacements"},
+
+// ── SEC 4 · Electromagnetic Spectrum ────────────────────────────────────
+{id:152,level:4,topic:"Electromagnetic Spectrum",q:"At what speed do all EM waves travel in a vacuum?",a:"3 × 10⁸ m/s (speed of light)"},
+{id:153,level:4,topic:"Electromagnetic Spectrum",q:"List the EM spectrum from highest to lowest frequency.",a:"Gamma → X-rays → Ultraviolet → Visible light → Infrared → Microwaves → Radio waves"},
+{id:154,level:4,topic:"Electromagnetic Spectrum",q:"Are EM waves transverse or longitudinal?",a:"All EM waves are transverse waves"},
+{id:155,level:4,topic:"Electromagnetic Spectrum",q:"What is the range of wavelengths for visible light?",a:"Approximately 400 nm (violet) to 700 nm (red)"},
+{id:156,level:4,topic:"Electromagnetic Spectrum",q:"Give two uses of X-rays.",a:"Medical imaging (detecting broken bones), airport security scanning, cancer treatment"},
+{id:157,level:4,topic:"Electromagnetic Spectrum",q:"Give two uses of infrared radiation.",a:"TV remote controls, thermal imaging cameras, optical fibre communication, grills/heaters"},
+{id:158,level:4,topic:"Electromagnetic Spectrum",q:"Give two uses of microwaves.",a:"Microwave cooking, satellite TV, mobile phone communication"},
+{id:159,level:4,topic:"Electromagnetic Spectrum",q:"Why are gamma rays dangerous?",a:"High-frequency, high-energy radiation that can ionise atoms, damage DNA, and cause cancer"},
+
+// ── SEC 4 · Sound ────────────────────────────────────────────────────────
+{id:160,level:4,topic:"Sound",q:"What is the range of human hearing?",a:"20 Hz to 20 000 Hz"},
+{id:161,level:4,topic:"Sound",q:"What is ultrasound?",a:"Sound with frequency above 20 000 Hz (above the human hearing range)"},
+{id:162,level:4,topic:"Sound",q:"Give two uses of ultrasound.",a:"Medical imaging (e.g. prenatal scanning), sonar (depth finding), detecting cracks in materials"},
+{id:163,level:4,topic:"Sound",q:"In which medium does sound travel fastest — solid, liquid or gas?",a:"Solid (particles are closest together, vibrations transmitted more efficiently)"},
+{id:164,level:4,topic:"Sound",q:"A sound wave travels at 340 m/s and has frequency 170 Hz. What is its wavelength?",a:"λ = v/f = 340/170 = 2 m"},
+
+// ── SEC 4 · Static Electricity ───────────────────────────────────────────
+{id:165,level:4,topic:"Static Electricity",q:"What are the two types of electric charge?",a:"Positive (+) and negative (−)"},
+{id:166,level:4,topic:"Static Electricity",q:"State the law of electrostatic charges.",a:"Like charges repel; unlike charges attract"},
+{id:167,level:4,topic:"Static Electricity",q:"How does charging by friction work?",a:"Electrons are transferred from one material to another; the one gaining electrons becomes negative, the one losing electrons becomes positive"},
+{id:168,level:4,topic:"Static Electricity",q:"What is the difference between a conductor and an insulator?",a:"Conductors allow charges (electrons) to flow freely; insulators do not"},
+{id:169,level:4,topic:"Static Electricity",q:"What is an electric field?",a:"A region in which a stationary charged particle experiences a force"},
+{id:170,level:4,topic:"Static Electricity",q:"Which way do electric field lines point?",a:"From positive to negative (in the direction a positive test charge would move)"},
+{id:171,level:4,topic:"Static Electricity",q:"Give one danger of static electricity.",a:"Sparks from static discharge can ignite fuel vapour (e.g. at petrol stations); lightning is another example"},
+{id:172,level:4,topic:"Static Electricity",q:"Give one use of static electricity.",a:"Electrostatic precipitator (removes dust from chimneys), inkjet printer, photocopier, spray painting"},
+{id:173,level:4,topic:"Static Electricity",q:"What is earthing and why is it done?",a:"Connecting a charged conductor to the ground so excess charge flows away safely, preventing shock or sparks"},
+{id:174,level:4,topic:"Static Electricity",q:"Why does a charged comb attract small pieces of paper (uncharged)?",a:"The comb induces a charge separation in the paper; the near side is attracted more than the far side is repelled — net attraction"},
+
+// ── SEC 4 · Current Electricity ──────────────────────────────────────────
+{id:175,level:4,topic:"Current Electricity",q:"What is electromotive force (e.m.f.)?",a:"The energy supplied by a source (battery/cell) per unit charge; unit: volt (V)"},
+{id:176,level:4,topic:"Current Electricity",q:"What is the difference between e.m.f. and terminal p.d.?",a:"Terminal p.d. = e.m.f. − voltage drop across internal resistance (terminal p.d. < e.m.f. when current flows)"},
+{id:177,level:4,topic:"Current Electricity",q:"What is an ohmic conductor?",a:"A conductor that obeys Ohm's Law — its resistance is constant (independent of current) at constant temperature"},
+{id:178,level:4,topic:"Current Electricity",q:"Give two examples of non-ohmic conductors.",a:"Filament lamp (resistance increases with temperature) and diode (conducts in one direction only)"},
+{id:179,level:4,topic:"Current Electricity",q:"What is the I-V graph for an ohmic conductor?",a:"A straight line through the origin (current is proportional to voltage)"},
+{id:180,level:4,topic:"Current Electricity",q:"A resistor has V = 12 V across it and I = 3 A through it. What is its resistance?",a:"R = V/I = 12/3 = 4 Ω"},
+{id:181,level:4,topic:"Current Electricity",q:"What is conventional current direction?",a:"From positive terminal to negative terminal (opposite to the direction of electron flow)"},
+
+// ── SEC 4 · DC Circuits ──────────────────────────────────────────────────
+{id:182,level:4,topic:"DC Circuits",q:"State the rule for total resistance in a series circuit.",a:"R_total = R₁ + R₂ + R₃ + …"},
+{id:183,level:4,topic:"DC Circuits",q:"State the rule for total resistance in a parallel circuit.",a:"1/R_total = 1/R₁ + 1/R₂ + … (total resistance is always less than the smallest branch resistance)"},
+{id:184,level:4,topic:"DC Circuits",q:"In a series circuit, how does current compare at different points?",a:"Current is the same throughout (I is constant in series)"},
+{id:185,level:4,topic:"DC Circuits",q:"In a parallel circuit, how does voltage compare across branches?",a:"Voltage is the same across all parallel branches"},
+{id:186,level:4,topic:"DC Circuits",q:"Two 6 Ω resistors in series — what is the total resistance?",a:"R = 6 + 6 = 12 Ω"},
+{id:187,level:4,topic:"DC Circuits",q:"Two 6 Ω resistors in parallel — what is the total resistance?",a:"1/R = 1/6 + 1/6 = 2/6, so R = 3 Ω"},
+{id:188,level:4,topic:"DC Circuits",q:"What is a potential divider (potentiometer)?",a:"Two resistors in series across a supply; the output voltage is taken across one resistor. V_out = R₂/(R₁+R₂) × V_in"},
+{id:189,level:4,topic:"DC Circuits",q:"How does an LDR (light-dependent resistor) behave?",a:"Resistance decreases as light intensity increases"},
+{id:190,level:4,topic:"DC Circuits",q:"How does an NTC thermistor behave?",a:"Resistance decreases as temperature increases"},
+
+// ── SEC 4 · Practical Electricity ───────────────────────────────────────
+{id:191,level:4,topic:"Practical Electricity",q:"What are the colours of the live, neutral and earth wires in Singapore?",a:"Live: brown, Neutral: blue, Earth: green/yellow"},
+{id:192,level:4,topic:"Practical Electricity",q:"What is the purpose of a fuse?",a:"Melts if current exceeds its rated value, breaking the circuit and protecting the appliance from overheating/fire"},
+{id:193,level:4,topic:"Practical Electricity",q:"What is the purpose of the earth wire?",a:"Provides a low-resistance path to earth for current if a fault occurs (e.g. live touches metal casing), preventing electric shock"},
+{id:194,level:4,topic:"Practical Electricity",q:"State the formula for electrical power.",a:"P = IV = I²R = V²/R"},
+{id:195,level:4,topic:"Practical Electricity",q:"State the formula for electrical energy.",a:"E = Pt = IVt"},
+{id:196,level:4,topic:"Practical Electricity",q:"What is Singapore's mains voltage and frequency?",a:"230 V AC at 50 Hz"},
+{id:197,level:4,topic:"Practical Electricity",q:"What is the advantage of a circuit breaker over a fuse?",a:"A circuit breaker can be reset after tripping; a fuse must be replaced"},
+
+// ── SEC 4 · Magnetism ────────────────────────────────────────────────────
+{id:198,level:4,topic:"Magnetism",q:"What are the two poles of a magnet?",a:"North pole (N) and South pole (S)"},
+{id:199,level:4,topic:"Magnetism",q:"Name three ferromagnetic materials.",a:"Iron, nickel, cobalt"},
+{id:200,level:4,topic:"Magnetism",q:"What is the difference between hard and soft magnetic materials?",a:"Hard (e.g. steel): difficult to magnetise but retains magnetism well (permanent magnets). Soft (e.g. iron): easy to magnetise/demagnetise (temporary magnets)."},
+{id:201,level:4,topic:"Magnetism",q:"Which direction do magnetic field lines run outside a magnet?",a:"From North pole to South pole"},
+{id:202,level:4,topic:"Magnetism",q:"How can a magnet be demagnetised?",a:"By heating, hammering, or placing it in an alternating current (AC) solenoid"},
+{id:203,level:4,topic:"Magnetism",q:"Why does a compass needle point roughly north?",a:"Earth acts as a giant magnet; its geographic North Pole is near a magnetic south pole, attracting the N-pole of the compass"},
+
+// ── SEC 4 · Electromagnetism ─────────────────────────────────────────────
+{id:204,level:4,topic:"Electromagnetism",q:"What is the motor effect?",a:"A current-carrying conductor placed in a magnetic field experiences a force"},
+{id:205,level:4,topic:"Electromagnetism",q:"State the rule used to find the direction of force in the motor effect.",a:"Fleming's Left-Hand Rule: thumb = force/motion, index finger = field (N→S), middle finger = conventional current"},
+{id:206,level:4,topic:"Electromagnetism",q:"State the formula for the force on a current-carrying conductor.",a:"F = BIL (magnetic flux density × current × length)"},
+{id:207,level:4,topic:"Electromagnetism",q:"How does a DC electric motor work?",a:"Current through a coil in a magnetic field creates a force/torque; the split-ring commutator reverses current every half-turn to keep rotation continuous"},
+{id:208,level:4,topic:"Electromagnetism",q:"What is an electromagnet?",a:"A coil of wire (solenoid) with an iron core; it becomes magnetic when current flows and loses magnetism when current stops"},
+{id:209,level:4,topic:"Electromagnetism",q:"How can you increase the strength of an electromagnet?",a:"Increase the current, increase the number of turns, use a soft iron core"},
+{id:210,level:4,topic:"Electromagnetism",q:"What is a relay?",a:"An electromagnet-controlled switch; a small current in one circuit controls a larger current in another circuit"},
+
+// ── SEC 4 · Electromagnetic Induction ────────────────────────────────────
+{id:211,level:4,topic:"Electromagnetic Induction",q:"State Faraday's Law of electromagnetic induction.",a:"The induced e.m.f. is proportional to the rate of change of magnetic flux linkage"},
+{id:212,level:4,topic:"Electromagnetic Induction",q:"State Lenz's Law.",a:"The induced current flows in a direction that opposes the change causing it (energy conservation)"},
+{id:213,level:4,topic:"Electromagnetic Induction",q:"What rule gives the direction of induced current in a generator?",a:"Fleming's Right-Hand Rule: thumb = motion, index = field, middle finger = induced current"},
+{id:214,level:4,topic:"Electromagnetic Induction",q:"How do AC and DC generators differ structurally?",a:"AC generator uses slip rings; DC generator uses a split-ring commutator to rectify the output"},
+{id:215,level:4,topic:"Electromagnetic Induction",q:"State the transformer equation.",a:"Vp/Vs = Np/Ns (primary voltage / secondary voltage = primary turns / secondary turns)"},
+{id:216,level:4,topic:"Electromagnetic Induction",q:"What is a step-up transformer?",a:"Has more secondary turns than primary turns; output voltage is higher than input voltage"},
+{id:217,level:4,topic:"Electromagnetic Induction",q:"Why is electrical power transmitted at high voltage?",a:"High voltage means lower current (P = IV); lower current means less power lost as heat (P = I²R) in transmission cables"},
+{id:218,level:4,topic:"Electromagnetic Induction",q:"State the efficiency formula for a transformer.",a:"Efficiency = (Vs × Is) / (Vp × Ip) × 100%"},
+{id:219,level:4,topic:"Electromagnetic Induction",q:"How do you increase the magnitude of an induced e.m.f.?",a:"Move the magnet/coil faster, use a stronger magnet, use a coil with more turns"}
+];
+
+// ── APP STATE ────────────────────────────────────────────────────────────
+let level = 0, topic = '', deck = [], idx = 0, scores = {}, flipped = false;
+
+// ── INIT ─────────────────────────────────────────────────────────────────
+function init() { buildTopics(); applyFilter(); }
+
+function buildTopics() {
+  const sel = document.getElementById('topicSelect');
+  const topics = [...new Set(CARDS.filter(c => level === 0 || c.level === level).map(c => c.topic))].sort();
+  sel.innerHTML = '<option value="">All Topics</option>' + topics.map(t => `<option value="${t}">${t}</option>`).join('');
+  topic = '';
+  sel.value = '';
+}
+
+function applyFilter() {
+  deck = CARDS.filter(c => (level === 0 || c.level === level) && (!topic || c.topic === topic));
+  idx = 0; render();
+}
+
+// ── RENDER ───────────────────────────────────────────────────────────────
+function render() {
+  if (!deck.length) return;
+  const c = deck[idx];
+  flipped = false;
+  document.getElementById('cardInner').classList.remove('flipped');
+  document.getElementById('cardQ').textContent = c.q;
+  document.getElementById('cardA').textContent = c.a;
+  document.getElementById('topicBadge').textContent = `Sec ${c.level} · ${c.topic}`;
+
+  const sb = document.getElementById('statusBadge');
+  const st = scores[c.id];
+  sb.className = 'status-badge';
+  if (st === 'know') { sb.className += ' s-know'; sb.textContent = '✓ Know'; }
+  else if (st === 'dk') { sb.className += ' s-dk'; sb.textContent = '✗ Review'; }
+
+  document.getElementById('btnKnow').className = 'action-btn btn-know' + (st === 'know' ? ' marked' : '');
+  document.getElementById('btnDK').className = 'action-btn btn-dk' + (st === 'dk' ? ' marked' : '');
+  document.getElementById('prevBtn').disabled = idx === 0;
+  document.getElementById('nextBtn').disabled = idx === deck.length - 1;
+  updateProgress();
+}
+
+function flipCard() {
+  flipped = !flipped;
+  document.getElementById('cardInner').classList.toggle('flipped', flipped);
+}
+
+// ── NAVIGATION ───────────────────────────────────────────────────────────
+function nav(dir) {
+  const ni = idx + dir;
+  if (ni >= 0 && ni < deck.length) { idx = ni; render(); }
+  else if (dir === 1 && idx === deck.length - 1) showComplete();
+}
+
+// ── SCORING ──────────────────────────────────────────────────────────────
+function mark(type) {
+  const c = deck[idx];
+  scores[c.id] = scores[c.id] === type ? undefined : type;
+  render();
+  if (scores[c.id]) setTimeout(() => nav(1), 380);
+}
+
+// ── SHUFFLE ──────────────────────────────────────────────────────────────
+function shuffle() {
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  idx = 0; render();
+}
+
+// ── PROGRESS ─────────────────────────────────────────────────────────────
+function updateProgress() {
+  const total = deck.length, pos = idx + 1;
+  let know = 0, dk = 0;
+  deck.forEach(c => { if (scores[c.id] === 'know') know++; else if (scores[c.id] === 'dk') dk++; });
+  document.getElementById('progCount').textContent = `Card ${pos} of ${total}`;
+  document.getElementById('cardCtr').textContent = `${pos} / ${total}`;
+  document.getElementById('sKnow').textContent = know;
+  document.getElementById('sDK').textContent = dk;
+  document.getElementById('barFill').style.width = (pos / total * 100) + '%';
+}
+
+// ── COMPLETE OVERLAY ──────────────────────────────────────────────────────
+function showComplete() {
+  let know = 0, dk = 0, unseen = 0;
+  deck.forEach(c => {
+    const s = scores[c.id];
+    if (s === 'know') know++;
+    else if (s === 'dk') dk++;
+    else unseen++;
+  });
+  document.getElementById('ovStats').innerHTML =
+    `<strong>${know}</strong> cards known &nbsp;·&nbsp; <strong>${dk}</strong> cards to review<br><strong>${unseen}</strong> not marked`;
+  document.getElementById('btnReview').disabled = dk === 0;
+  document.getElementById('overlay').classList.add('show');
+}
+
+function restart() {
+  scores = {}; idx = 0;
+  document.getElementById('overlay').classList.remove('show');
+  render();
+}
+
+function reviewWrong() {
+  const wrong = deck.filter(c => scores[c.id] === 'dk');
+  if (!wrong.length) return;
+  deck = wrong; scores = {}; idx = 0;
+  document.getElementById('overlay').classList.remove('show');
+  render();
+}
+
+// ── EVENTS ────────────────────────────────────────────────────────────────
+document.querySelectorAll('.level-tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.level-tab').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    level = +t.dataset.level;
+    buildTopics(); applyFilter();
+  });
+});
+
+document.getElementById('topicSelect').addEventListener('change', e => {
+  topic = e.target.value; applyFilter();
+});
+
+// Touch swipe for navigation (prevent ghost click after touch)
+let tx = 0, touched = false;
+const scene = document.getElementById('cardScene');
+scene.addEventListener('touchstart', e => { tx = e.touches[0].clientX; touched = true; }, {passive:true});
+scene.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - tx;
+  if (Math.abs(dx) > 50) { dx < 0 ? nav(1) : nav(-1); }
+  else flipCard();
+  setTimeout(() => { touched = false; }, 400);
+}, {passive:true});
+scene.onclick = null;
+scene.addEventListener('click', () => { if (!touched) flipCard(); });
+
+init();
+</script>
+</body>
+</html>
