@@ -97,6 +97,34 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
 .btn-restart{padding:13px;border-radius:10px;border:none;background:var(--accent);color:#fff;font-size:.9rem;font-weight:600;cursor:pointer}
 .btn-review{padding:13px;border-radius:10px;border:1.5px solid var(--border);background:#fff;font-size:.9rem;font-weight:600;cursor:pointer}
 .btn-review:disabled{opacity:.35;cursor:not-allowed}
+
+/* Score button (tap to view list) */
+.score-btn{background:none;border:none;padding:0;cursor:pointer;font-size:.72rem;color:var(--muted);font-family:inherit;display:flex;align-items:center;gap:3px}
+.score-btn:active{opacity:.6}
+.score-arrow{font-size:.65rem;opacity:.5}
+
+/* List panel */
+.list-panel{display:none;position:fixed;inset:0;z-index:200;flex-direction:column;background:#f0f4f8}
+.list-panel.show{display:flex}
+.list-header{background:linear-gradient(135deg,#1a1a2e,#16213e);color:#fff;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.list-header h2{font-size:1rem;font-weight:700}
+.list-close{background:none;border:none;color:#fff;font-size:1.3rem;cursor:pointer;padding:4px 8px;opacity:.8;line-height:1}
+.list-tabs{background:#fff;border-bottom:1px solid var(--border);display:flex;flex-shrink:0}
+.list-tab{flex:1;padding:10px;border:none;background:none;font-size:.8rem;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2.5px solid transparent;transition:all .15s}
+.list-tab.active-know{color:var(--success);border-bottom-color:var(--success)}
+.list-tab.active-dk{color:var(--danger);border-bottom-color:var(--danger)}
+.list-body{flex:1;overflow-y:auto;padding:14px 14px 24px}
+.list-section{margin-bottom:6px}
+.list-section-title{font-size:.72rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;margin-bottom:10px;padding:0 2px}
+.ls-know{color:var(--success)}
+.ls-dk{color:var(--danger)}
+.list-empty{font-size:.85rem;color:var(--muted);padding:12px 0;font-style:italic}
+.list-item{background:#fff;border-radius:10px;padding:12px 14px;margin-bottom:8px;cursor:pointer;display:flex;flex-direction:column;gap:6px;box-shadow:0 1px 4px rgba(0,0,0,.07);transition:transform .1s,box-shadow .1s}
+.list-item:active{transform:scale(.98);box-shadow:none}
+.li-badge{font-size:.6rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:10px;align-self:flex-start}
+.li-know .li-badge{background:#d1fae5;color:#065f46}
+.li-dk .li-badge{background:#fee2e2;color:#991b1b}
+.li-q{font-size:.85rem;font-weight:500;color:var(--text);line-height:1.45}
 </style>
 </head>
 <body>
@@ -121,7 +149,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
   <div class="progress-section">
     <div class="progress-header">
       <span class="progress-count" id="progCount">Card 1 of —</span>
-      <span class="score-line"><span class="score-know" id="sKnow">0</span> know · <span class="score-dontknow" id="sDK">0</span> review</span>
+      <button class="score-btn" onclick="showList('all')">
+        <span class="score-know" id="sKnow">0</span>&nbsp;know&nbsp;·&nbsp;<span class="score-dontknow" id="sDK">0</span>&nbsp;review
+        <span class="score-arrow">›</span>
+      </button>
     </div>
     <div class="bar-bg"><div class="bar-fill" id="barFill"></div></div>
   </div>
@@ -161,6 +192,26 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;b
     <button class="action-btn btn-dk" id="btnDK" onclick="mark('dk')">
       <span class="ai">✗</span><span class="al">Review</span>
     </button>
+  </div>
+</div>
+
+<!-- List panel -->
+<div class="list-panel" id="listPanel">
+  <div class="list-header">
+    <h2>My Cards</h2>
+    <button class="list-close" onclick="closeList()">✕</button>
+  </div>
+  <div class="list-tabs">
+    <button class="list-tab active-know" id="tabKnow" onclick="switchListTab('know')">✓ Know it (<span id="listKnowCount">0</span>)</button>
+    <button class="list-tab" id="tabDK" onclick="switchListTab('dk')">✗ To Review (<span id="listDKCount">0</span>)</button>
+  </div>
+  <div class="list-body">
+    <div class="list-section" id="listKnowSection">
+      <div id="listKnow"></div>
+    </div>
+    <div class="list-section" id="listDKSection" style="display:none">
+      <div id="listDK"></div>
+    </div>
   </div>
 </div>
 
@@ -562,6 +613,45 @@ function reviewWrong() {
   deck = wrong; scores = {}; idx = 0;
   document.getElementById('overlay').classList.remove('show');
   render();
+}
+
+// ── LIST PANEL ───────────────────────────────────────────────────────────
+let listTab = 'know';
+
+function showList() {
+  const knowCards = deck.filter(c => scores[c.id] === 'know');
+  const dkCards   = deck.filter(c => scores[c.id] === 'dk');
+
+  const makeItems = (cards, type) => cards.length
+    ? cards.map(c => `<div class="list-item li-${type}" onclick="goToCard(${c.id})">
+        <span class="li-badge">Sec ${c.level} · ${c.topic}</span>
+        <span class="li-q">${c.q}</span>
+      </div>`).join('')
+    : '<div class="list-empty">No cards marked here yet</div>';
+
+  document.getElementById('listKnow').innerHTML = makeItems(knowCards, 'know');
+  document.getElementById('listDK').innerHTML   = makeItems(dkCards, 'dk');
+  document.getElementById('listKnowCount').textContent = knowCards.length;
+  document.getElementById('listDKCount').textContent   = dkCards.length;
+  switchListTab(listTab);
+  document.getElementById('listPanel').classList.add('show');
+}
+
+function closeList() {
+  document.getElementById('listPanel').classList.remove('show');
+}
+
+function switchListTab(tab) {
+  listTab = tab;
+  document.getElementById('listKnowSection').style.display = tab === 'know' ? '' : 'none';
+  document.getElementById('listDKSection').style.display   = tab === 'dk'   ? '' : 'none';
+  document.getElementById('tabKnow').className = 'list-tab' + (tab === 'know' ? ' active-know' : '');
+  document.getElementById('tabDK').className   = 'list-tab' + (tab === 'dk'   ? ' active-dk'   : '');
+}
+
+function goToCard(id) {
+  const i = deck.findIndex(c => c.id === id);
+  if (i !== -1) { idx = i; closeList(); render(); }
 }
 
 // ── EVENTS ────────────────────────────────────────────────────────────────
